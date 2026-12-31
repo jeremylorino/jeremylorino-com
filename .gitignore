@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+/experience-out/
 
 # production
 /build

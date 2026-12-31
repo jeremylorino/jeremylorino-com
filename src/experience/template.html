@@ -1,0 +1,2927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Experience Zone — Jeremy Lorino</title>
+  <meta name="description" content="Explore Jeremy Lorino's 17 essays across Body, Family, and Work as an interactive 3D particle cloud and sculpture constellation." />
+  <meta property="og:title" content="Experience Zone — Jeremy Lorino" />
+  <meta property="og:description" content="Interactive 3D particle clouds and concrete point-cloud sculptures across Body, Family, and Work." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://experience.jeremylorino.com" />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: only dark;
+      --bg-void: #030612;
+      --bg-panel: rgba(8, 13, 28, 0.76);
+      --bg-panel-solid: #0a1022;
+      --bg-panel-elevated: rgba(15, 23, 45, 0.88);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-bright: rgba(148, 163, 184, 0.36);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --body-primary: #ff6b4a;
+      --body-secondary: #fb7185;
+      --body-glow: rgba(255, 107, 74, 0.32);
+
+      --family-primary: #34d399;
+      --family-secondary: #fde047;
+      --family-glow: rgba(52, 211, 153, 0.32);
+
+      --work-primary: #38bdf8;
+      --work-secondary: #818cf8;
+      --work-glow: rgba(56, 189, 248, 0.32);
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-display: 'Space Grotesk', 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Full-viewport 3D Canvas */
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background:
+        radial-gradient(circle at 22% 55%, rgba(255, 107, 74, 0.08), transparent 42%),
+        radial-gradient(circle at 52% 20%, rgba(52, 211, 153, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 60%, rgba(56, 189, 248, 0.09), transparent 44%),
+        #030612;
+      z-index: 1;
+    }
+
+    #scene-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #scene-container canvas:active {
+      cursor: grabbing;
+    }
+
+    #scene-container canvas.hovering-node {
+      cursor: pointer;
+    }
+
+    /* Projected 3D Pillar Floating Labels */
+    #pillar-labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .pillar-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      pointer-events: auto;
+      background: rgba(5, 10, 24, 0.56);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.25s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .pillar-marker:hover {
+      background: rgba(12, 20, 42, 0.85);
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .pillar-marker .marker-name {
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .pillar-marker .marker-sub {
+      font-size: 0.66rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pillar-marker[data-pillar="Body"] {
+      border-color: rgba(255, 107, 74, 0.45);
+      box-shadow: 0 0 24px rgba(255, 107, 74, 0.16);
+    }
+    .pillar-marker[data-pillar="Body"] .marker-name { color: var(--body-primary); }
+
+    .pillar-marker[data-pillar="Family"] {
+      border-color: rgba(52, 211, 153, 0.45);
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.16);
+    }
+    .pillar-marker[data-pillar="Family"] .marker-name { color: var(--family-primary); }
+
+    .pillar-marker[data-pillar="Work"] {
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.16);
+    }
+    .pillar-marker[data-pillar="Work"] .marker-name { color: var(--work-primary); }
+
+    /* Hover Tooltip for 3D Article Nodes */
+    #node-tooltip {
+      position: fixed;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, calc(-100% - 14px));
+      transition: opacity 0.16s ease;
+      max-width: 280px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(6, 11, 25, 0.92);
+      border: 1px solid var(--border-bright);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    #node-tooltip.visible {
+      opacity: 1;
+    }
+
+    #node-tooltip .tt-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    #node-tooltip .tt-title {
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--text-primary);
+    }
+
+    #node-tooltip .tt-sculpture {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .hud-top > * {
+      pointer-events: auto;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .brand-orb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--body-primary), var(--family-primary), var(--work-primary));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .brand-sub:hover {
+      color: var(--work-primary);
+    }
+
+    /* Pillar Navigation Pills */
+    .pillar-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .pillar-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pillar-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .pillar-btn .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .pillar-btn .pill-count {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      opacity: 0.72;
+    }
+
+    .pillar-btn[data-view="Overview"].active {
+      background: rgba(241, 245, 249, 0.14);
+      color: #ffffff;
+      border-color: rgba(241, 245, 249, 0.28);
+    }
+
+    .pillar-btn[data-view="Body"] .pill-dot { background: var(--body-primary); }
+    .pillar-btn[data-view="Body"].active {
+      background: rgba(255, 107, 74, 0.18);
+      color: #ff9c85;
+      border-color: rgba(255, 107, 74, 0.45);
+      box-shadow: 0 0 18px var(--body-glow);
+    }
+
+    .pillar-btn[data-view="Family"] .pill-dot { background: var(--family-primary); }
+    .pillar-btn[data-view="Family"].active {
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.45);
+      box-shadow: 0 0 18px var(--family-glow);
+    }
+
+    .pillar-btn[data-view="Work"] .pill-dot { background: var(--work-primary); }
+    .pillar-btn[data-view="Work"].active {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 18px var(--work-glow);
+    }
+
+    /* Right HUD Actions */
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hud-pill-btn:hover {
+      background: rgba(30, 41, 72, 0.82);
+      border-color: var(--border-bright);
+    }
+
+    .hud-pill-btn[aria-expanded="true"] {
+      border-color: var(--work-primary);
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    /* Collapsible Memory Index Drawer */
+    #memory-drawer {
+      position: fixed;
+      top: 72px;
+      right: 18px;
+      bottom: 84px;
+      width: min(350px, calc(100vw - 36px));
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      background: rgba(7, 12, 26, 0.88);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      transform: translateX(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    #memory-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-header h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .drawer-search-wrap {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .drawer-search {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+    }
+
+    .drawer-search::placeholder {
+      color: var(--text-muted);
+    }
+
+    .drawer-search:focus {
+      outline: 2px solid rgba(56, 189, 248, 0.5);
+      border-color: var(--work-primary);
+    }
+
+    .drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 16px;
+      overscroll-behavior: contain;
+    }
+
+    .drawer-group-title {
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin: 12px 6px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-group-title[data-pillar="Body"] { color: var(--body-primary); }
+    .drawer-group-title[data-pillar="Family"] { color: var(--family-primary); }
+    .drawer-group-title[data-pillar="Work"] { color: var(--work-primary); }
+
+    .drawer-item {
+      width: 100%;
+      text-align: left;
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .drawer-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .drawer-item.selected {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .drawer-item-title {
+      font-size: 0.83rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .drawer-item-meta {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Stage 1: Glassmorphic Preview Card (Non-Modal, keeps 3D canvas interactive) */
+    #stage1-preview {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 25;
+      width: min(440px, calc(100vw - 40px));
+      border-radius: 20px;
+      padding: 20px 22px;
+      background: rgba(8, 14, 30, 0.84);
+      border: 1px solid var(--border-bright);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      transform: translateY(24px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, border-color 0.25s ease;
+    }
+
+    #stage1-preview.visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #stage1-preview[data-pillar="Body"] {
+      border-color: rgba(255, 107, 74, 0.45);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 107, 74, 0.14);
+    }
+
+    #stage1-preview[data-pillar="Family"] {
+      border-color: rgba(52, 211, 153, 0.45);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), 0 0 36px rgba(52, 211, 153, 0.14);
+    }
+
+    #stage1-preview[data-pillar="Work"] {
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 189, 248, 0.14);
+    }
+
+    .stage1-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .stage1-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pillar-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pillar-badge[data-pillar="Body"] {
+      background: rgba(255, 107, 74, 0.18);
+      color: #ff9c85;
+      border: 1px solid rgba(255, 107, 74, 0.4);
+    }
+
+    .pillar-badge[data-pillar="Family"] {
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    .pillar-badge[data-pillar="Work"] {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .sculpture-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .icon-btn {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+      border-color: var(--border-bright);
+    }
+
+    .stage1-date {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .stage1-title {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+
+    .stage1-summary {
+      margin: 0 0 14px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .stage1-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tag-chip {
+      font-size: 0.7rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+    }
+
+    .stage1-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #030612;
+      background: linear-gradient(135deg, #f8fafc, #cbd5e1);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    #stage1-preview[data-pillar="Body"] .btn-primary {
+      background: linear-gradient(135deg, #ff7e5f, #fb7185);
+      color: #09060c;
+    }
+
+    #stage1-preview[data-pillar="Family"] .btn-primary {
+      background: linear-gradient(135deg, #34d399, #a3e635);
+      color: #04130c;
+    }
+
+    #stage1-preview[data-pillar="Work"] .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #04091a;
+    }
+
+    .stage1-steppers {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--border-bright);
+    }
+
+    /* Bottom-Right Controls HUD */
+    .hud-bottom-right {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-bottom-right > * {
+      pointer-events: auto;
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .zoom-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .zoom-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .zoom-btn.reset-btn {
+      width: auto;
+      padding: 0 11px;
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .zoom-btn.reset-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .controls-hint {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(6, 11, 24, 0.64);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Stage 2: Native <dialog> Full Memory Reader (Modern Web Guidance compliant) */
+    dialog#memory-reader {
+      color-scheme: only dark;
+      background: var(--bg-panel-solid);
+      color: var(--text-primary);
+      border: 1px solid var(--border-bright);
+      border-radius: 22px;
+      padding: 0;
+      width: min(860px, calc(100vw - 28px));
+      max-height: min(88dvh, 920px);
+      margin: auto;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+
+      /* Base closed/exit state for top-layer transition */
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.28s;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      transition-behavior: allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      dialog#memory-reader {
+        transform: translateY(16px) scale(0.97);
+      }
+    }
+
+    dialog#memory-reader:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog#memory-reader[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    dialog#memory-reader::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: rgba(2, 5, 16, 0);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition-property: background-color, backdrop-filter, display, overlay;
+      transition-duration: 0.28s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    :is(dialog#memory-reader[open]):where(:not([data-closing])) {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(0) scale(1);
+
+        @starting-style {
+          transform: translateY(16px) scale(0.97);
+        }
+      }
+
+      &::backdrop {
+        background-color: rgba(2, 5, 16, 0.78);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+
+        @starting-style {
+          background-color: rgba(2, 5, 16, 0);
+          backdrop-filter: blur(0px);
+        }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog#memory-reader,
+      dialog#memory-reader::backdrop {
+        transition-duration: 0.1s;
+      }
+    }
+
+    .reader-topbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: rgba(11, 18, 38, 0.94);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .reader-topbar-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .reader-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px clamp(20px, 5vw, 48px) 40px;
+      overscroll-behavior: contain;
+    }
+
+    .reader-header {
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .reader-header h1 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3.2vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .reader-subtitle {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .reader-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .reader-canonical-link {
+      color: var(--work-primary);
+      text-decoration: none;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .reader-canonical-link:hover {
+      text-decoration: underline;
+    }
+
+    .reader-cover {
+      margin: 0 0 28px;
+    }
+
+    .reader-cover img {
+      display: block;
+      width: 100%;
+      max-height: 400px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .reader-cover figcaption {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Rendered Article Prose */
+    .reader-prose {
+      font-size: 1.02rem;
+      line-height: 1.78;
+      color: #dbe3ef;
+    }
+
+    .reader-prose h2 {
+      margin: 32px 0 12px;
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.28;
+    }
+
+    .reader-prose h3 {
+      margin: 26px 0 10px;
+      font-family: var(--font-display);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .reader-prose p {
+      margin: 0 0 16px;
+    }
+
+    .reader-prose strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .reader-prose a {
+      color: var(--work-primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .reader-prose blockquote {
+      margin: 22px 0;
+      padding: 14px 18px;
+      border-left: 3px solid var(--work-primary);
+      background: rgba(56, 189, 248, 0.08);
+      border-radius: 0 12px 12px 0;
+      color: #e2e8f0;
+    }
+
+    .reader-prose blockquote p:last-child {
+      margin-bottom: 0;
+    }
+
+    .reader-prose ul, .reader-prose ol {
+      margin: 0 0 18px;
+      padding-left: 24px;
+    }
+
+    .reader-prose li {
+      margin-bottom: 8px;
+    }
+
+    .reader-prose code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: rgba(148, 163, 184, 0.16);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #e0f2fe;
+    }
+
+    .reader-prose .code-figure {
+      margin: 24px 0;
+    }
+
+    .reader-prose .code-card {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: #020611;
+    }
+
+    .reader-prose .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: rgba(30, 41, 59, 0.65);
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #cbd5e1;
+    }
+
+    .reader-prose .code-lang {
+      text-transform: uppercase;
+      font-size: 0.66rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.15);
+      color: #94a3b8;
+    }
+
+    .reader-prose pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .reader-prose pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+    }
+
+    .reader-prose .media-figure {
+      margin: 24px 0;
+    }
+
+    .reader-prose .media-figure img {
+      display: block;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .reader-prose figcaption {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .reader-prose .video-card {
+      position: relative;
+      display: block;
+      border-radius: 12px;
+      overflow: hidden;
+      text-decoration: none;
+    }
+
+    .reader-prose .video-pill {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .reader-tags {
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .reader-footer {
+      flex-shrink: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 24px;
+      background: rgba(11, 18, 38, 0.96);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* WebGL Fallback Notice */
+    #webgl-fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #030612;
+      text-align: center;
+    }
+
+    #webgl-fallback.visible {
+      display: flex;
+    }
+
+    /* Mobile Responsive Polish */
+    @media (max-width: 780px) {
+      .hud-top {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .pillar-nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        overflow-x: auto;
+      }
+
+      .pillar-btn {
+        padding: 6px 10px;
+        font-size: 0.76rem;
+      }
+
+      .controls-hint {
+        display: none;
+      }
+
+      #stage1-preview {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        padding: 16px;
+      }
+
+      .hud-bottom-right {
+        right: 12px;
+        bottom: 14px;
+      }
+
+      #stage1-preview.visible ~ .hud-bottom-right {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .reader-topbar,
+      .reader-footer {
+        padding: 12px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-container" aria-label="Interactive 3D Experience Zone canvas"></div>
+  <div id="pillar-labels" aria-hidden="false"></div>
+
+  <div id="node-tooltip" role="status" aria-live="polite">
+    <div class="tt-meta"><span id="tt-pillar"></span><span>·</span><span id="tt-date"></span></div>
+    <div class="tt-title" id="tt-title"></div>
+    <div class="tt-sculpture" id="tt-sculpture"></div>
+  </div>
+
+  <!-- Top Navigation HUD -->
+  <header class="hud-top">
+    <div class="brand-cluster">
+      <span class="brand-orb" aria-hidden="true"></span>
+      <div class="brand-text">
+        <h1 class="brand-title">Experience Zone</h1>
+        <a class="brand-sub" href="https://jeremylorino.com" target="_blank" rel="noopener noreferrer">jeremylorino.com ↗</a>
+      </div>
+    </div>
+
+    <nav class="pillar-nav" aria-label="Jump to pillar cloud">
+      <button type="button" class="pillar-btn active" data-view="Overview">
+        <span>Overview</span>
+        <span class="pill-count" id="count-all">17</span>
+      </button>
+      <button type="button" class="pillar-btn" data-view="Body">
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span>Body</span>
+        <span class="pill-count" id="count-body">5</span>
+      </button>
+      <button type="button" class="pillar-btn" data-view="Family">
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span>Family</span>
+        <span class="pill-count" id="count-family">4</span>
+      </button>
+      <button type="button" class="pillar-btn" data-view="Work">
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span>Work</span>
+        <span class="pill-count" id="count-work">8</span>
+      </button>
+    </nav>
+
+    <div class="hud-actions">
+      <button type="button" class="hud-pill-btn" id="drawer-toggle" aria-expanded="false" aria-controls="memory-drawer">
+        <span>Memories</span>
+        <span style="font-family: var(--font-mono); opacity: 0.75;" id="drawer-count">17</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible 17-Article Directory Drawer -->
+  <aside id="memory-drawer" aria-label="All 17 article memories">
+    <div class="drawer-header">
+      <h2>Memory Constellation (17)</h2>
+      <button type="button" class="icon-btn" id="drawer-close" aria-label="Close memory directory">×</button>
+    </div>
+    <div class="drawer-search-wrap">
+      <input type="search" id="drawer-search" class="drawer-search" placeholder="Filter memories by title, topic, sculpture..." aria-label="Filter memories" />
+    </div>
+    <div class="drawer-list" id="drawer-list"></div>
+  </aside>
+
+  <!-- Stage 1: Glassmorphic Preview Card (keeps 3D sculpture orbitable!) -->
+  <aside id="stage1-preview" aria-label="Memory preview" data-pillar="Work">
+    <div class="stage1-top">
+      <div class="stage1-badges">
+        <span class="pillar-badge" id="s1-pillar" data-pillar="Work">Work</span>
+        <span class="sculpture-badge" id="s1-sculpture">Sculpture</span>
+      </div>
+      <button type="button" class="icon-btn" id="s1-close" aria-label="Dismiss preview">×</button>
+    </div>
+    <div class="stage1-date" id="s1-date"></div>
+    <h2 class="stage1-title" id="s1-title"></h2>
+    <p class="stage1-summary" id="s1-summary"></p>
+    <div class="stage1-tags" id="s1-tags"></div>
+    <div class="stage1-actions">
+      <button type="button" class="btn-primary" id="s1-expand">
+        <span>Expand Memory</span>
+        <span aria-hidden="true">↗</span>
+      </button>
+      <div class="stage1-steppers">
+        <button type="button" class="btn-ghost" id="s1-prev" aria-label="Previous memory">← Prev</button>
+        <button type="button" class="btn-ghost" id="s1-next" aria-label="Next memory">Next →</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom-Right Zoom & Control HUD -->
+  <div class="hud-bottom-right">
+    <div class="zoom-controls" aria-label="Camera zoom controls">
+      <button type="button" class="zoom-btn" id="zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" class="zoom-btn" id="zoom-out" aria-label="Zoom out">−</button>
+      <button type="button" class="zoom-btn reset-btn" id="reset-view">Reset</button>
+    </div>
+    <div class="controls-hint">Drag: Orbit · Right-Drag: Pan · Scroll / Pinch: Zoom</div>
+  </div>
+
+  <!-- Stage 2: Native <dialog> Full Memory Reader -->
+  <dialog id="memory-reader" closedby="any" aria-labelledby="reader-title">
+    <div class="reader-topbar">
+      <div class="reader-topbar-meta">
+        <span class="pillar-badge" id="r-pillar" data-pillar="Work">Work</span>
+        <span class="sculpture-badge" id="r-sculpture">Sculpture</span>
+        <span id="r-reading-time"></span>
+      </div>
+      <button type="button" class="icon-btn" id="r-close" aria-label="Close memory reader">×</button>
+    </div>
+
+    <div class="reader-scroll" id="reader-scroll">
+      <div class="reader-header">
+        <h1 id="reader-title"></h1>
+        <p class="reader-subtitle" id="r-subtitle"></p>
+        <div class="reader-meta-row">
+          <time id="r-date"></time>
+          <a class="reader-canonical-link" id="r-canonical" href="https://jeremylorino.com" target="_blank" rel="noopener noreferrer">
+            Read on jeremylorino.com ↗
+          </a>
+        </div>
+      </div>
+
+      <figure class="reader-cover" id="r-cover" hidden>
+        <img id="r-cover-img" src="" alt="" />
+        <figcaption id="r-cover-caption"></figcaption>
+      </figure>
+
+      <article class="reader-prose" id="r-body"></article>
+      <div class="reader-tags" id="r-tags"></div>
+    </div>
+
+    <div class="reader-footer">
+      <button type="button" class="btn-ghost" id="r-prev">← Previous Memory</button>
+      <button type="button" class="btn-ghost" id="r-back-cloud">Back to Cloud</button>
+      <button type="button" class="btn-ghost" id="r-next">Next Memory →</button>
+    </div>
+  </dialog>
+
+  <div id="webgl-fallback">
+    <div>
+      <h2>WebGL Unavailable</h2>
+      <p>Your browser could not initialize a 3D WebGL context. You can still browse all 17 memories using the Memories directory in the top right.</p>
+    </div>
+  </div>
+
+  <!-- Embedded 17-Article Dataset (Generated from content/blog/*.md) -->
+  <script id="experience-articles-data" type="application/json">__EXPERIENCE_ARTICLES_JSON__</script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. LOAD & ORGANIZE ALL 17 ARTICLES
+    // =========================================================================
+    const ARTICLES = JSON.parse(
+      document.getElementById('experience-articles-data').textContent
+    );
+
+    const PILLARS = {
+      Body: {
+        name: 'Body',
+        subtitle: 'Running · Endurance · Grit',
+        center: new THREE.Vector3(-16, 1.5, 5),
+        cameraPos: new THREE.Vector3(-24, 6.2, 18.5),
+        colors: [new THREE.Color('#ff6b4a'), new THREE.Color('#fb7185'), new THREE.Color('#fbbf24')],
+        hex: '#ff6b4a',
+        pillarSculpture: 'runner',
+      },
+      Family: {
+        name: 'Family',
+        subtitle: 'Parenting · Presence · Philosophy',
+        center: new THREE.Vector3(0, 7.5, -13),
+        cameraPos: new THREE.Vector3(0, 12.2, 3.5),
+        colors: [new THREE.Color('#34d399'), new THREE.Color('#10b981'), new THREE.Color('#fde047')],
+        hex: '#34d399',
+        pillarSculpture: 'tree',
+      },
+      Work: {
+        name: 'Work',
+        subtitle: 'Engineering · CNC · Leadership',
+        center: new THREE.Vector3(16, -1.5, 5),
+        cameraPos: new THREE.Vector3(24.5, 4.2, 19.5),
+        colors: [new THREE.Color('#38bdf8'), new THREE.Color('#818cf8'), new THREE.Color('#c084fc')],
+        hex: '#38bdf8',
+        pillarSculpture: 'terminal',
+      },
+    };
+
+    const OVERVIEW_CAMERA = {
+      pos: new THREE.Vector3(0, 10.5, 36),
+      target: new THREE.Vector3(0, 2.0, -1.0),
+    };
+
+    // Group counts in HUD
+    const byPillar = { Body: [], Family: [], Work: [] };
+    ARTICLES.forEach((a, idx) => {
+      a._index = idx;
+      if (!byPillar[a.pillar]) byPillar[a.pillar] = [];
+      byPillar[a.pillar].push(a);
+    });
+    document.getElementById('count-all').textContent = String(ARTICLES.length);
+    document.getElementById('count-body').textContent = String(byPillar.Body.length);
+    document.getElementById('count-family').textContent = String(byPillar.Family.length);
+    document.getElementById('count-work').textContent = String(byPillar.Work.length);
+    document.getElementById('drawer-count').textContent = String(ARTICLES.length);
+
+    // =========================================================================
+    // 2. CONCRETE 3D PARTICLE SCULPTURE GENERATORS (17 DISTINCT FORMS)
+    // =========================================================================
+    function createRng(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function pushSegment(pts, a, b, radius, count, rng) {
+      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      for (let i = 0; i < count; i++) {
+        const t = rng();
+        const theta = rng() * Math.PI * 2;
+        const r = Math.sqrt(rng()) * radius;
+        pts.push(
+          a[0] + ab[0] * t + Math.cos(theta) * r,
+          a[1] + ab[1] * t + (rng() - 0.5) * radius * 0.8,
+          a[2] + ab[2] * t + Math.sin(theta) * r
+        );
+      }
+    }
+
+    function pushSphere(pts, c, rx, ry, rz, count, rng, shellOnly = false) {
+      for (let i = 0; i < count; i++) {
+        const u = rng();
+        const v = rng();
+        const theta = u * 2 * Math.PI;
+        const phi = Math.acos(2 * v - 1);
+        const rad = shellOnly ? (0.88 + rng() * 0.14) : Math.cbrt(rng());
+        pts.push(
+          c[0] + rad * rx * Math.sin(phi) * Math.cos(theta),
+          c[1] + rad * ry * Math.cos(phi),
+          c[2] + rad * rz * Math.sin(phi) * Math.sin(theta)
+        );
+      }
+    }
+
+    function pushRing(pts, c, radius, tube, count, rng, plane = 'xz') {
+      for (let i = 0; i < count; i++) {
+        const a = rng() * Math.PI * 2;
+        const b = rng() * Math.PI * 2;
+        const r = radius + Math.cos(b) * tube;
+        const off = Math.sin(b) * tube;
+        if (plane === 'xy') {
+          pts.push(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + off);
+        } else if (plane === 'yz') {
+          pts.push(c[0] + off, c[1] + Math.cos(a) * r, c[2] + Math.sin(a) * r);
+        } else {
+          pts.push(c[0] + Math.cos(a) * r, c[1] + off, c[2] + Math.sin(a) * r);
+        }
+      }
+    }
+
+    function pushBoxWireframe(pts, c, sx, sy, sz, count, rng) {
+      const edges = [
+        [-1,-1,-1, 1,-1,-1], [1,-1,-1, 1,1,-1], [1,1,-1, -1,1,-1], [-1,1,-1, -1,-1,-1],
+        [-1,-1,1, 1,-1,1],   [1,-1,1, 1,1,1],   [1,1,1, -1,1,1],   [-1,1,1, -1,-1,1],
+        [-1,-1,-1, -1,-1,1], [1,-1,-1, 1,-1,1], [1,1,-1, 1,1,1],   [-1,1,-1, -1,1,1],
+      ];
+      const perEdge = Math.max(1, Math.floor(count / edges.length));
+      for (const e of edges) {
+        pushSegment(
+          pts,
+          [c[0] + e[0] * sx * 0.5, c[1] + e[1] * sy * 0.5, c[2] + e[2] * sz * 0.5],
+          [c[0] + e[3] * sx * 0.5, c[1] + e[4] * sy * 0.5, c[2] + e[5] * sz * 0.5],
+          0.06,
+          perEdge,
+          rng
+        );
+      }
+    }
+
+    function generateSculpturePoints(type, targetCount = 1600, scale = 1.0, seed = 42) {
+      const rng = createRng(seed);
+      const pts = [];
+
+      switch (type) {
+        case 'runner': {
+          // Anatomical striding runner silhouette + track ring
+          pushSphere(pts, [0.55, 2.35, 0], 0.38, 0.42, 0.38, Math.floor(targetCount * 0.09), rng, true);
+          pushSegment(pts, [0.42, 1.9, 0], [-0.15, 0.55, 0], 0.42, Math.floor(targetCount * 0.22), rng);
+          // Front arm driving forward
+          pushSegment(pts, [0.32, 1.65, 0.32], [1.05, 1.25, 0.42], 0.16, Math.floor(targetCount * 0.07), rng);
+          pushSegment(pts, [1.05, 1.25, 0.42], [1.55, 1.75, 0.28], 0.14, Math.floor(targetCount * 0.07), rng);
+          // Back arm driving back
+          pushSegment(pts, [0.22, 1.65, -0.32], [-0.65, 1.15, -0.42], 0.16, Math.floor(targetCount * 0.07), rng);
+          pushSegment(pts, [-0.65, 1.15, -0.42], [-1.15, 0.72, -0.32], 0.14, Math.floor(targetCount * 0.06), rng);
+          // Front striding leg
+          pushSegment(pts, [-0.08, 0.55, 0.22], [1.05, -0.35, 0.25], 0.22, Math.floor(targetCount * 0.10), rng);
+          pushSegment(pts, [1.05, -0.35, 0.25], [1.45, -1.65, 0.22], 0.16, Math.floor(targetCount * 0.09), rng);
+          // Trailing push-off leg
+          pushSegment(pts, [-0.18, 0.55, -0.22], [-1.15, -0.55, -0.24], 0.22, Math.floor(targetCount * 0.10), rng);
+          pushSegment(pts, [-1.15, -0.55, -0.24], [-1.85, -1.45, -0.2], 0.16, Math.floor(targetCount * 0.08), rng);
+          // Track oval beneath feet
+          pushRing(pts, [0, -1.85, 0], 2.7, 0.08, Math.floor(targetCount * 0.12), rng, 'xz');
+          break;
+        }
+
+        case 'medal': {
+          // 3D Marathon Finisher Medal + V-ribbon + inner star
+          pushRing(pts, [0, -0.55, 0], 1.55, 0.16, Math.floor(targetCount * 0.26), rng, 'xy');
+          // Medal face disc
+          for (let i = 0; i < Math.floor(targetCount * 0.26); i++) {
+            const a = rng() * Math.PI * 2;
+            const r = Math.sqrt(rng()) * 1.42;
+            pts.push(Math.cos(a) * r, -0.55 + Math.sin(a) * r, (rng() - 0.5) * 0.24);
+          }
+          // Star emblem in center
+          for (let k = 0; k < 5; k++) {
+            const a1 = (k * 2 * Math.PI) / 5 + Math.PI / 2;
+            const a2 = ((k + 2) * 2 * Math.PI) / 5 + Math.PI / 2;
+            pushSegment(
+              pts,
+              [Math.cos(a1) * 0.9, -0.55 + Math.sin(a1) * 0.9, 0.16],
+              [Math.cos(a2) * 0.9, -0.55 + Math.sin(a2) * 0.9, 0.16],
+              0.05,
+              Math.floor(targetCount * 0.03),
+              rng
+            );
+          }
+          // V-Ribbon straps
+          pushSegment(pts, [-0.45, 1.05, 0], [-1.35, 3.0, 0], 0.26, Math.floor(targetCount * 0.17), rng);
+          pushSegment(pts, [0.45, 1.05, 0], [1.35, 3.0, 0], 0.26, Math.floor(targetCount * 0.17), rng);
+          break;
+        }
+
+        case 'elevation': {
+          // 3D Hilly Marathon Elevation Terrain Wave + Summit Crest
+          const cols = 48;
+          const rows = 26;
+          for (let i = 0; i < targetCount; i++) {
+            const u = (rng() - 0.5) * 5.6;
+            const v = (rng() - 0.5) * 3.4;
+            const hill1 = 1.65 * Math.exp(-((u + 1.1) ** 2 * 0.45 + v ** 2 * 0.35));
+            const hill2 = 2.15 * Math.exp(-((u - 1.2) ** 2 * 0.55 + (v - 0.3) ** 2 * 0.4));
+            const ripple = 0.22 * Math.sin(u * 2.4) * Math.cos(v * 2.0);
+            const y = hill1 + hill2 + ripple - 1.1;
+            pts.push(u, y, v);
+          }
+          break;
+        }
+
+        case 'shoe': {
+          // 3D Running Shoe silhouette (midsole, upper, heel counter, collar)
+          for (let i = 0; i < Math.floor(targetCount * 0.36); i++) {
+            const t = rng();
+            const x = -2.3 + t * 4.7;
+            const rocker = t > 0.72 ? (t - 0.72) * 1.4 : 0;
+            const soleY = -1.0 + rocker + (rng() - 0.5) * 0.32;
+            const width = (0.72 - Math.abs(t - 0.45) * 0.38) * (rng() - 0.5) * 2;
+            pts.push(x, soleY, width);
+          }
+          // Upper foot dome
+          for (let i = 0; i < Math.floor(targetCount * 0.44); i++) {
+            const t = rng();
+            const x = -2.1 + t * 4.4;
+            const maxH = t < 0.35 ? 1.55 - t * 0.4 : Math.max(0.25, 1.55 * (1 - (t - 0.32) * 1.25));
+            const y = -0.8 + rng() * maxH;
+            const halfW = (0.68 - Math.abs(t - 0.42) * 0.35) * (1 - (y + 0.8) / (maxH + 1.1));
+            const side = rng() > 0.5 ? 1 : -1;
+            pts.push(x, y, side * Math.max(0.08, halfW) + (rng() - 0.5) * 0.14);
+          }
+          // Ankle collar ring
+          pushRing(pts, [-1.35, 0.78, 0], 0.62, 0.1, Math.floor(targetCount * 0.2), rng, 'xz');
+          break;
+        }
+
+        case 'heartbeat': {
+          // 3D Parametric Heart + Crisp ECG Pulse Line
+          const heartCount = Math.floor(targetCount * 0.72);
+          for (let i = 0; i < heartCount; i++) {
+            const t = rng() * Math.PI * 2;
+            const fill = 0.65 + rng() * 0.38;
+            const hx = 16 * Math.pow(Math.sin(t), 3);
+            const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+            const depth = (rng() - 0.5) * 1.3 * (1 - Math.abs(hx) / 22);
+            pts.push((hx / 8.2) * fill, (hy / 8.2) * fill + 0.25, depth);
+          }
+          // ECG pulse waveform slicing horizontally
+          const ecgPts = [
+            [-3.2, 0, 0.5], [-1.3, 0, 0.5], [-0.95, 0.4, 0.5], [-0.65, 0, 0.5],
+            [-0.4, -0.55, 0.5], [-0.08, 1.85, 0.5], [0.22, -1.15, 0.5], [0.5, 0, 0.5],
+            [0.95, 0.55, 0.5], [1.4, 0, 0.5], [3.2, 0, 0.5],
+          ];
+          const segN = Math.floor((targetCount - heartCount) / (ecgPts.length - 1));
+          for (let k = 0; k < ecgPts.length - 1; k++) {
+            pushSegment(pts, ecgPts[k], ecgPts[k + 1], 0.06, segN, rng);
+          }
+          break;
+        }
+
+        case 'tree': {
+          // 3D Organic Tree of Life + Glowing Inner Heart
+          // Trunk & flared roots
+          pushSegment(pts, [0, -2.2, 0], [0, 0.45, 0], 0.36, Math.floor(targetCount * 0.16), rng);
+          for (let r = 0; r < 5; r++) {
+            const a = (r / 5) * Math.PI * 2;
+            pushSegment(
+              pts,
+              [0, -1.7, 0],
+              [Math.cos(a) * 1.55, -2.25, Math.sin(a) * 1.55],
+              0.14,
+              Math.floor(targetCount * 0.03),
+              rng
+            );
+          }
+          // Main branches
+          const branches = [
+            [[0, 0.2, 0], [-1.35, 1.55, 0.55]],
+            [[0, 0.2, 0], [1.4, 1.45, -0.45]],
+            [[0, 0.35, 0], [0.2, 1.95, 1.15]],
+            [[0, 0.35, 0], [-0.3, 1.85, -1.15]],
+          ];
+          for (const [a, b] of branches) {
+            pushSegment(pts, a, b, 0.15, Math.floor(targetCount * 0.045), rng);
+          }
+          // Lush layered canopy domes
+          pushSphere(pts, [0, 1.95, 0], 2.25, 1.35, 2.15, Math.floor(targetCount * 0.24), rng, false);
+          pushSphere(pts, [-1.3, 1.55, 0.5], 1.25, 0.95, 1.2, Math.floor(targetCount * 0.10), rng, false);
+          pushSphere(pts, [1.3, 1.5, -0.4], 1.25, 0.95, 1.2, Math.floor(targetCount * 0.10), rng, false);
+          // Warm heart glowing inside the trunk/hearth
+          for (let i = 0; i < Math.floor(targetCount * 0.12); i++) {
+            const t = rng() * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) / 18;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 18;
+            pts.push(hx, hy - 0.5, (rng() - 0.5) * 0.45);
+          }
+          break;
+        }
+
+        case 'home': {
+          // 3D Architectural Home + Pitched Gable Roof + Glowing Hearth Heart
+          pushBoxWireframe(pts, [0, -0.75, 0], 3.0, 2.1, 2.6, Math.floor(targetCount * 0.36), rng);
+          // Gable roof slopes
+          const roofLines = [
+            [[-1.8, 0.25, -1.5], [0, 1.95, -1.5]],
+            [[1.8, 0.25, -1.5], [0, 1.95, -1.5]],
+            [[-1.8, 0.25, 1.5], [0, 1.95, 1.5]],
+            [[1.8, 0.25, 1.5], [0, 1.95, 1.5]],
+            [[0, 1.95, -1.5], [0, 1.95, 1.5]],
+            [[-1.8, 0.25, -1.5], [-1.8, 0.25, 1.5]],
+            [[1.8, 0.25, -1.5], [1.8, 0.25, 1.5]],
+          ];
+          for (const [a, b] of roofLines) {
+            pushSegment(pts, a, b, 0.08, Math.floor(targetCount * 0.04), rng);
+          }
+          // Roof shingle surface fill
+          for (let i = 0; i < Math.floor(targetCount * 0.16); i++) {
+            const side = rng() > 0.5 ? 1 : -1;
+            const u = rng();
+            const z = (rng() - 0.5) * 2.9;
+            pts.push(side * u * 1.75, 1.95 - u * 1.7, z);
+          }
+          // Chimney
+          pushBoxWireframe(pts, [0.95, 1.55, -0.45], 0.48, 1.1, 0.48, Math.floor(targetCount * 0.07), rng);
+          // Inner warm glowing heart
+          for (let i = 0; i < Math.floor(targetCount * 0.15); i++) {
+            const t = rng() * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) / 17;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17;
+            pts.push(hx, hy - 0.65, (rng() - 0.5) * 0.4);
+          }
+          break;
+        }
+
+        case 'diamond': {
+          // 3D Ballpark Diamond + Outfield Arc + 4 Stadium Light Towers
+          const bases = [[0, -1.2, 2.0], [1.65, -1.2, 0.35], [0, -1.2, -1.3], [-1.65, -1.2, 0.35]];
+          for (let k = 0; k < 4; k++) {
+            pushSegment(pts, bases[k], bases[(k + 1) % 4], 0.08, Math.floor(targetCount * 0.08), rng);
+            pushSphere(pts, bases[k], 0.22, 0.12, 0.22, Math.floor(targetCount * 0.025), rng);
+          }
+          // Outfield fence arc
+          for (let i = 0; i < Math.floor(targetCount * 0.24); i++) {
+            const a = -Math.PI * 0.78 + rng() * (Math.PI * 0.56);
+            const r = 3.1 + (rng() - 0.5) * 0.16;
+            pts.push(Math.cos(a) * r, -1.2 + rng() * 0.45, 1.4 + Math.sin(a) * r);
+          }
+          // 4 Stadium Light Towers glowing overhead
+          const towers = [[-2.5, -1.0], [2.5, -1.0], [-1.8, 2.0], [1.8, 2.0]];
+          for (const [tx, tz] of towers) {
+            pushSegment(pts, [tx, -1.2, tz], [tx, 1.85, tz], 0.07, Math.floor(targetCount * 0.045), rng);
+            pushSphere(pts, [tx, 2.0, tz], 0.45, 0.28, 0.35, Math.floor(targetCount * 0.045), rng);
+          }
+          break;
+        }
+
+        case 'compass': {
+          // 3D Compass Rose + Orthogonal Gimbal Rings
+          pushRing(pts, [0, 0, 0], 2.35, 0.08, Math.floor(targetCount * 0.20), rng, 'xz');
+          pushRing(pts, [0, 0, 0], 2.15, 0.07, Math.floor(targetCount * 0.16), rng, 'xy');
+          pushRing(pts, [0, 0, 0], 1.9, 0.06, Math.floor(targetCount * 0.14), rng, 'yz');
+          // 8-point rose needles
+          const dirs = [
+            [0, 0, -2.2], [0, 0, 2.2], [2.2, 0, 0], [-2.2, 0, 0],
+            [1.35, 0, -1.35], [-1.35, 0, -1.35], [1.35, 0, 1.35], [-1.35, 0, 1.35],
+          ];
+          for (const d of dirs) {
+            pushSegment(pts, [0, 0.3, 0], d, 0.11, Math.floor(targetCount * 0.055), rng);
+            pushSegment(pts, [0, -0.3, 0], d, 0.09, Math.floor(targetCount * 0.03), rng);
+          }
+          pushSphere(pts, [0, 0, 0], 0.35, 0.35, 0.35, Math.floor(targetCount * 0.05), rng);
+          break;
+        }
+
+        case 'chess': {
+          // 3D Lathe-Turned Aluminum Chess King/Pawn (Profile of Revolution)
+          const profile = [
+            [-2.2, 1.35], [-1.95, 1.4], [-1.75, 1.15], [-1.5, 1.0],
+            [-1.15, 0.62], [-0.4, 0.44], [0.45, 0.48], [0.85, 0.92],
+            [1.05, 0.68], [1.35, 0.85], [1.75, 0.68], [1.95, 0.35],
+          ];
+          const latheCount = Math.floor(targetCount * 0.86);
+          for (let i = 0; i < latheCount; i++) {
+            const seg = Math.floor(rng() * (profile.length - 1));
+            const t = rng();
+            const y = profile[seg][0] + (profile[seg + 1][0] - profile[seg][0]) * t;
+            const r = profile[seg][1] + (profile[seg + 1][1] - profile[seg][1]) * t;
+            const a = rng() * Math.PI * 2;
+            const rr = r * (0.94 + rng() * 0.1);
+            pts.push(Math.cos(a) * rr, y, Math.sin(a) * rr);
+          }
+          // Finial cross at top
+          pushSegment(pts, [0, 1.95, 0], [0, 2.75, 0], 0.11, Math.floor(targetCount * 0.07), rng);
+          pushSegment(pts, [-0.38, 2.45, 0], [0.38, 2.45, 0], 0.1, Math.floor(targetCount * 0.07), rng);
+          break;
+        }
+
+        case 'gear': {
+          // 3D Precision Toothed Mechanical Gear
+          const teeth = 12;
+          pushRing(pts, [0, 0, 0], 1.85, 0.24, Math.floor(targetCount * 0.34), rng, 'xy');
+          pushRing(pts, [0, 0, 0], 0.72, 0.2, Math.floor(targetCount * 0.18), rng, 'xy');
+          // Gear teeth
+          for (let k = 0; k < teeth; k++) {
+            const a = (k / teeth) * Math.PI * 2;
+            const cx = Math.cos(a) * 2.28;
+            const cy = Math.sin(a) * 2.28;
+            pushSphere(pts, [cx, cy, 0], 0.26, 0.26, 0.24, Math.floor(targetCount * 0.025), rng);
+          }
+          // 6 radial spokes
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2;
+            pushSegment(
+              pts,
+              [Math.cos(a) * 0.72, Math.sin(a) * 0.72, 0],
+              [Math.cos(a) * 1.82, Math.sin(a) * 1.82, 0],
+              0.13,
+              Math.floor(targetCount * 0.03),
+              rng
+            );
+          }
+          break;
+        }
+
+        case 'rocket': {
+          // 3D Orbital Launch Vehicle + Fins + Exhaust Plume
+          for (let i = 0; i < Math.floor(targetCount * 0.45); i++) {
+            const t = rng();
+            const y = -1.4 + t * 3.8;
+            const r = t > 0.65 ? Math.max(0.04, (1 - (t - 0.65) / 0.35) * 0.68) : 0.68;
+            const a = rng() * Math.PI * 2;
+            pts.push(Math.cos(a) * r, y, Math.sin(a) * r);
+          }
+          // 4 swept fins
+          for (let f = 0; f < 4; f++) {
+            const a = (f / 4) * Math.PI * 2;
+            const c = Math.cos(a), s = Math.sin(a);
+            pushSegment(pts, [c * 0.68, -0.3, s * 0.68], [c * 1.55, -1.55, s * 1.55], 0.09, Math.floor(targetCount * 0.05), rng);
+            pushSegment(pts, [c * 0.68, -1.35, s * 0.68], [c * 1.55, -1.55, s * 1.55], 0.09, Math.floor(targetCount * 0.04), rng);
+          }
+          // Exhaust flame cone
+          for (let i = 0; i < Math.floor(targetCount * 0.2) && pts.length < targetCount * 3; i++) {
+            const t = rng();
+            const r = (0.15 + t * 0.65) * rng();
+            const a = rng() * Math.PI * 2;
+            pts.push(Math.cos(a) * r, -1.45 - t * 1.4, Math.sin(a) * r);
+          }
+          break;
+        }
+
+        case 'cloud': {
+          // 3D Cloud Mass + Serverless Event Nodes Below
+          pushSphere(pts, [0, 0.9, 0], 1.35, 1.05, 1.05, Math.floor(targetCount * 0.25), rng, false);
+          pushSphere(pts, [-1.35, 0.55, 0.1], 1.05, 0.8, 0.9, Math.floor(targetCount * 0.18), rng, false);
+          pushSphere(pts, [1.35, 0.6, -0.1], 1.05, 0.82, 0.9, Math.floor(targetCount * 0.18), rng, false);
+          pushSphere(pts, [0.45, 1.45, 0.2], 0.85, 0.72, 0.8, Math.floor(targetCount * 0.12), rng, false);
+          // Downstream function nodes
+          const fnNodes = [[-1.4, -1.5, 0.5], [0, -1.75, -0.4], [1.4, -1.5, 0.5]];
+          for (const n of fnNodes) {
+            pushSegment(pts, [n[0] * 0.4, 0.2, 0], n, 0.05, Math.floor(targetCount * 0.045), rng);
+            pushSphere(pts, n, 0.32, 0.32, 0.32, Math.floor(targetCount * 0.045), rng);
+          }
+          break;
+        }
+
+        case 'network': {
+          // 3D Decentralized Constellation (Icosahedron Vertices + Filaments)
+          const phi = (1 + Math.sqrt(5)) / 2;
+          const rawVerts = [
+            [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
+            [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
+            [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1],
+          ].map((v) => v.map((x) => x * 1.25));
+          for (const v of rawVerts) {
+            pushSphere(pts, v, 0.26, 0.26, 0.26, Math.floor(targetCount * 0.03), rng);
+          }
+          for (let i = 0; i < rawVerts.length; i++) {
+            for (let j = i + 1; j < rawVerts.length; j++) {
+              const d = Math.hypot(
+                rawVerts[i][0] - rawVerts[j][0],
+                rawVerts[i][1] - rawVerts[j][1],
+                rawVerts[i][2] - rawVerts[j][2]
+              );
+              if (d < 2.75) {
+                pushSegment(pts, rawVerts[i], rawVerts[j], 0.04, Math.floor(targetCount * 0.022), rng);
+              }
+            }
+          }
+          break;
+        }
+
+        case 'pipeline': {
+          // 3D Double-Helix Data Stream Flowing into BigQuery Grid
+          for (let i = 0; i < Math.floor(targetCount * 0.68); i++) {
+            const t = rng();
+            const strand = i % 2 === 0 ? 0 : Math.PI;
+            const y = 2.3 - t * 3.6;
+            const r = 1.65 - t * 0.75;
+            const angle = t * Math.PI * 5 + strand;
+            pts.push(
+              Math.cos(angle) * r + (rng() - 0.5) * 0.16,
+              y,
+              Math.sin(angle) * r + (rng() - 0.5) * 0.16
+            );
+          }
+          // Structured output table matrix at base
+          pushBoxWireframe(pts, [0, -1.75, 0], 2.8, 0.75, 2.2, Math.floor(targetCount * 0.32), rng);
+          break;
+        }
+
+        case 'prism': {
+          // 3D Faceted Octahedron Prism + Refracted Light Beam
+          const top = [0, 2.2, 0], bot = [0, -2.2, 0];
+          const mid = [[1.75, 0, 0], [0, 0, 1.75], [-1.75, 0, 0], [0, 0, -1.75]];
+          for (let k = 0; k < 4; k++) {
+            const next = mid[(k + 1) % 4];
+            pushSegment(pts, top, mid[k], 0.08, Math.floor(targetCount * 0.06), rng);
+            pushSegment(pts, bot, mid[k], 0.08, Math.floor(targetCount * 0.06), rng);
+            pushSegment(pts, mid[k], next, 0.08, Math.floor(targetCount * 0.06), rng);
+          }
+          // Incoming beam & refracted rays
+          pushSegment(pts, [-3.3, 0.35, 0], [-0.9, 0.1, 0], 0.08, Math.floor(targetCount * 0.10), rng);
+          for (let r = -2; r <= 2; r++) {
+            pushSegment(pts, [0.9, 0.0, 0], [3.3, r * 0.55, r * 0.2], 0.06, Math.floor(targetCount * 0.04), rng);
+          }
+          break;
+        }
+
+        case 'terminal':
+        default: {
+          // 3D Architectural Terminal Monolith + Code Lines + Base Plinth
+          pushBoxWireframe(pts, [0, 0.45, 0], 3.8, 2.55, 0.45, Math.floor(targetCount * 0.36), rng);
+          // Screen code-bar striations
+          const rows = [-0.45, -0.05, 0.35, 0.75, 1.15];
+          const widths = [2.4, 2.9, 1.85, 2.65, 2.1];
+          for (let r = 0; r < rows.length; r++) {
+            pushSegment(
+              pts,
+              [-1.55, rows[r], 0.24],
+              [-1.55 + widths[r], rows[r], 0.24],
+              0.06,
+              Math.floor(targetCount * 0.075),
+              rng
+            );
+          }
+          // Stand & isometric architectural base
+          pushSegment(pts, [0, -0.82, 0], [0, -1.65, 0], 0.22, Math.floor(targetCount * 0.08), rng);
+          pushBoxWireframe(pts, [0, -1.85, 0], 2.4, 0.32, 1.5, Math.floor(targetCount * 0.18), rng);
+          break;
+        }
+      }
+
+      // Normalize exact count & apply scale
+      const out = new Float32Array(targetCount * 3);
+      const avail = Math.floor(pts.length / 3);
+      for (let i = 0; i < targetCount; i++) {
+        if (i < avail) {
+          out[i * 3] = pts[i * 3] * scale;
+          out[i * 3 + 1] = pts[i * 3 + 1] * scale;
+          out[i * 3 + 2] = pts[i * 3 + 2] * scale;
+        } else {
+          // Fill remainder with soft ambient halo around sculpture
+          const a = rng() * Math.PI * 2;
+          const phi = Math.acos(2 * rng() - 1);
+          const r = (2.2 + rng() * 1.6) * scale;
+          out[i * 3] = r * Math.sin(phi) * Math.cos(a);
+          out[i * 3 + 1] = r * Math.cos(phi);
+          out[i * 3 + 2] = r * Math.sin(phi) * Math.sin(a);
+        }
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, PARTICLE CLOUDS, NODES & FOCUS MORPHING SCULPTURE
+    // =========================================================================
+    const container = document.getElementById('scene-container');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    } catch {
+      document.getElementById('webgl-fallback').classList.add('visible');
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#030612');
+    scene.fog = new THREE.FogExp2('#030612', 0.0115);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 320);
+    camera.position.copy(OVERVIEW_CAMERA.pos);
+
+    let controls = null;
+    if (renderer) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.copy(OVERVIEW_CAMERA.target);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.enableRotate = true;
+      controls.enablePan = true;
+      controls.enableZoom = true;
+      controls.minDistance = 4.5;
+      controls.maxDistance = 68;
+      controls.rotateSpeed = 0.72;
+      controls.zoomSpeed = 0.95;
+      controls.panSpeed = 0.75;
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
+      };
+    }
+
+    // Soft glowing radial bokeh sprite texture for crisp particles
+    function createGlowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      g.addColorStop(0.28, 'rgba(255, 255, 255, 0.85)');
+      g.addColorStop(0.62, 'rgba(255, 255, 255, 0.22)');
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const glowTex = createGlowTexture();
+
+    // 3a. Deep Cosmic Starfield
+    const starCount = 2400;
+    const starPositions = new Float32Array(starCount * 3);
+    const starColors = new Float32Array(starCount * 3);
+    const starRng = createRng(991);
+    const starPalette = [new THREE.Color('#cbd5e1'), new THREE.Color('#93c5fd'), new THREE.Color('#fde68a'), new THREE.Color('#c4b5fd')];
+    for (let i = 0; i < starCount; i++) {
+      const r = 48 + starRng() * 115;
+      const theta = starRng() * Math.PI * 2;
+      const phi = Math.acos(2 * starRng() - 1);
+      starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPositions[i * 3 + 1] = r * Math.cos(phi);
+      starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      const col = starPalette[Math.floor(starRng() * starPalette.length)];
+      const dim = 0.45 + starRng() * 0.55;
+      starColors[i * 3] = col.r * dim;
+      starColors[i * 3 + 1] = col.g * dim;
+      starColors[i * 3 + 2] = col.b * dim;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+    const starField = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({
+        size: 0.55,
+        map: glowTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    scene.add(starField);
+
+    // 3b. Three Pillar Particle Clouds (each anchored by its concrete 3D pillar sculpture + ambient nebula)
+    const pillarGroups = {};
+    Object.values(PILLARS).forEach((pillar, pIdx) => {
+      const group = new THREE.Group();
+      group.position.copy(pillar.center);
+      scene.add(group);
+
+      // Concrete 3D pillar sculpture (1,350 crisp particles)
+      const sculptureCount = 1350;
+      const sculpPos = generateSculpturePoints(pillar.pillarSculpture, sculptureCount, 1.38, 100 + pIdx * 37);
+      const sculpCol = new Float32Array(sculptureCount * 3);
+      const rng = createRng(500 + pIdx * 19);
+      for (let i = 0; i < sculptureCount; i++) {
+        const c = pillar.colors[Math.floor(rng() * pillar.colors.length)];
+        const boost = 0.78 + rng() * 0.32;
+        sculpCol[i * 3] = Math.min(1, c.r * boost);
+        sculpCol[i * 3 + 1] = Math.min(1, c.g * boost);
+        sculpCol[i * 3 + 2] = Math.min(1, c.b * boost);
+      }
+      const sculpGeo = new THREE.BufferGeometry();
+      sculpGeo.setAttribute('position', new THREE.BufferAttribute(sculpPos, 3));
+      sculpGeo.setAttribute('color', new THREE.BufferAttribute(sculpCol, 3));
+      const sculpMesh = new THREE.Points(
+        sculpGeo,
+        new THREE.PointsMaterial({
+          size: 0.28,
+          map: glowTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.92,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      group.add(sculpMesh);
+
+      // Surrounding ambient particle cloud (650 soft nebula particles)
+      const cloudCount = 650;
+      const cloudPos = new Float32Array(cloudCount * 3);
+      const cloudCol = new Float32Array(cloudCount * 3);
+      for (let i = 0; i < cloudCount; i++) {
+        const r = 4.2 + rng() * 6.8;
+        const theta = rng() * Math.PI * 2;
+        const phi = Math.acos(2 * rng() - 1);
+        cloudPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        cloudPos[i * 3 + 1] = r * Math.cos(phi) * 0.72;
+        cloudPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        const c = pillar.colors[Math.floor(rng() * pillar.colors.length)];
+        cloudCol[i * 3] = c.r * 0.65;
+        cloudCol[i * 3 + 1] = c.g * 0.65;
+        cloudCol[i * 3 + 2] = c.b * 0.65;
+      }
+      const cloudGeo = new THREE.BufferGeometry();
+      cloudGeo.setAttribute('position', new THREE.BufferAttribute(cloudPos, 3));
+      cloudGeo.setAttribute('color', new THREE.BufferAttribute(cloudCol, 3));
+      const cloudMesh = new THREE.Points(
+        cloudGeo,
+        new THREE.PointsMaterial({
+          size: 0.42,
+          map: glowTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.44,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      group.add(cloudMesh);
+
+      pillarGroups[pillar.name] = { group, sculpMesh, cloudMesh, baseY: pillar.center.y };
+    });
+
+    // 3c. Cosmic Particle Bridges Connecting Body <-> Family <-> Work
+    function addBridge(fromVec, toVec, colorA, colorB) {
+      const mid = fromVec.clone().lerp(toVec, 0.5);
+      mid.y += 2.8;
+      const curve = new THREE.QuadraticBezierCurve3(fromVec, mid, toVec);
+      const count = 90;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const rng = createRng(777);
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        const p = curve.getPoint(t);
+        pos[i * 3] = p.x + (rng() - 0.5) * 0.55;
+        pos[i * 3 + 1] = p.y + (rng() - 0.5) * 0.55;
+        pos[i * 3 + 2] = p.z + (rng() - 0.5) * 0.55;
+        const c = colorA.clone().lerp(colorB, t);
+        col[i * 3] = c.r;
+        col[i * 3 + 1] = c.g;
+        col[i * 3 + 2] = c.b;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      scene.add(
+        new THREE.Points(
+          g,
+          new THREE.PointsMaterial({
+            size: 0.24,
+            map: glowTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.34,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
+        )
+      );
+    }
+
+    addBridge(PILLARS.Body.center, PILLARS.Family.center, PILLARS.Body.colors[0], PILLARS.Family.colors[0]);
+    addBridge(PILLARS.Family.center, PILLARS.Work.center, PILLARS.Family.colors[0], PILLARS.Work.colors[0]);
+    addBridge(PILLARS.Work.center, PILLARS.Body.center, PILLARS.Work.colors[0], PILLARS.Body.colors[0]);
+
+    // 3d. Place All 17 Articles as Interactive 3D Crystal Nodes in Their Respective Clouds
+    const interactiveMeshes = [];
+    const articleNodes = [];
+
+    const coreGeo = new THREE.OctahedronGeometry(0.42, 1);
+    const haloGeo = new THREE.RingGeometry(0.62, 0.76, 32);
+
+    Object.entries(byPillar).forEach(([pillarName, list]) => {
+      const pillar = PILLARS[pillarName];
+      const n = list.length;
+      list.forEach((article, i) => {
+        // Golden-angle spherical shell around the pillar center so no two nodes overlap
+        const angle = (i / n) * Math.PI * 2 + (pillarName === 'Work' ? 0.3 : 0.6);
+        const radius = n > 6 ? 7.2 + (i % 2) * 1.45 : 6.1 + (i % 2) * 0.95;
+        const elev = ((i % 3) - 1) * 2.15 + Math.sin(angle * 2) * 0.65;
+
+        const worldPos = new THREE.Vector3(
+          pillar.center.x + Math.cos(angle) * radius,
+          pillar.center.y + elev,
+          pillar.center.z + Math.sin(angle) * radius
+        );
+
+        const nodeGroup = new THREE.Group();
+        nodeGroup.position.copy(worldPos);
+        scene.add(nodeGroup);
+
+        const mainCol = pillar.colors[i % pillar.colors.length];
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: mainCol.clone().lerp(new THREE.Color('#ffffff'), 0.28),
+          transparent: true,
+          opacity: 0.95,
+        });
+        const core = new THREE.Mesh(coreGeo, coreMat);
+        core.userData.articleIndex = article._index;
+        nodeGroup.add(core);
+
+        // Larger invisible hit sphere so clicking/tapping on mobile & desktop feels effortless
+        const hitMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1.05, 12, 12),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.userData.articleIndex = article._index;
+        nodeGroup.add(hitMesh);
+        interactiveMeshes.push(hitMesh);
+
+        // Orbital selection halo ring
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: mainCol,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.55,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const halo = new THREE.Mesh(haloGeo, haloMat);
+        nodeGroup.add(halo);
+
+        // Subtle luminous tether line from pillar center to article node
+        const tetherGeo = new THREE.BufferGeometry().setFromPoints([pillar.center, worldPos]);
+        const tetherMat = new THREE.LineBasicMaterial({
+          color: mainCol,
+          transparent: true,
+          opacity: 0.2,
+          blending: THREE.AdditiveBlending,
+        });
+        const tether = new THREE.Line(tetherGeo, tetherMat);
+        scene.add(tether);
+
+        articleNodes[article._index] = {
+          article,
+          nodeGroup,
+          core,
+          halo,
+          tether,
+          basePos: worldPos.clone(),
+          phase: i * 1.17 + article._index * 0.4,
+          color: mainCol,
+        };
+      });
+    });
+
+    // 3e. Dynamic Morphing Focus Sculpture (Morphs smoothly into the selected/hovered article's 3D sculpture!)
+    const FOCUS_COUNT = 1800;
+    const focusCurrentPos = new Float32Array(FOCUS_COUNT * 3);
+    const focusTargetPos = new Float32Array(FOCUS_COUNT * 3);
+    const focusCurrentCol = new Float32Array(FOCUS_COUNT * 3);
+    const focusTargetCol = new Float32Array(FOCUS_COUNT * 3);
+
+    const initialSculp = generateSculpturePoints('prism', FOCUS_COUNT, 1.0, 1);
+    focusCurrentPos.set(initialSculp);
+    focusTargetPos.set(initialSculp);
+
+    const focusGeo = new THREE.BufferGeometry();
+    focusGeo.setAttribute('position', new THREE.BufferAttribute(focusCurrentPos, 3));
+    focusGeo.setAttribute('color', new THREE.BufferAttribute(focusCurrentCol, 3));
+
+    const focusMat = new THREE.PointsMaterial({
+      size: 0.22,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const focusSculpture = new THREE.Points(focusGeo, focusMat);
+    scene.add(focusSculpture);
+
+    const sculptureCache = new Map();
+    function getCachedSculpture(type) {
+      if (!sculptureCache.has(type)) {
+        sculptureCache.set(type, generateSculpturePoints(type, FOCUS_COUNT, 0.92, type.length * 97 + 13));
+      }
+      return sculptureCache.get(type);
+    }
+
+    let focusTargetCenter = new THREE.Vector3(0, 2, 0);
+    let focusVisibleOpacity = 0;
+
+    function morphFocusToArticle(article) {
+      const node = articleNodes[article._index];
+      const pillar = PILLARS[article.pillar];
+      const targetPts = getCachedSculpture(article.sculpture);
+      focusTargetPos.set(targetPts);
+      focusTargetCenter.copy(node.basePos);
+      focusVisibleOpacity = 0.95;
+
+      const rng = createRng(article._index * 71 + 7);
+      for (let i = 0; i < FOCUS_COUNT; i++) {
+        const c = pillar.colors[Math.floor(rng() * pillar.colors.length)];
+        const whiteMix = rng() > 0.78 ? 0.35 : 0.08;
+        const blended = c.clone().lerp(new THREE.Color('#ffffff'), whiteMix);
+        focusTargetCol[i * 3] = blended.r;
+        focusTargetCol[i * 3 + 1] = blended.g;
+        focusTargetCol[i * 3 + 2] = blended.b;
+      }
+    }
+
+    function hideFocusSculpture() {
+      focusVisibleOpacity = 0;
+    }
+
+    // =========================================================================
+    // 4. CAMERA FLY-TO ENGINE & STATE MANAGEMENT
+    // =========================================================================
+    let currentView = 'Overview';
+    let selectedIndex = -1;
+    let hoveredIndex = -1;
+
+    const cameraAnim = {
+      active: false,
+      startTime: 0,
+      duration: 1100,
+      fromPos: new THREE.Vector3(),
+      toPos: new THREE.Vector3(),
+      fromTarget: new THREE.Vector3(),
+      toTarget: new THREE.Vector3(),
+    };
+
+    function flyCameraTo(toPos, toTarget, duration = 1100) {
+      if (!controls) return;
+      cameraAnim.active = true;
+      cameraAnim.startTime = performance.now();
+      cameraAnim.duration = duration;
+      cameraAnim.fromPos.copy(camera.position);
+      cameraAnim.toPos.copy(toPos);
+      cameraAnim.fromTarget.copy(controls.target);
+      cameraAnim.toTarget.copy(toTarget);
+    }
+
+    if (controls) {
+      controls.addEventListener('start', () => {
+        cameraAnim.active = false;
+      });
+    }
+
+    function setActivePillarButton(view) {
+      currentView = view;
+      document.querySelectorAll('.pillar-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.view === view);
+      });
+    }
+
+    function jumpToView(view, dismissSelection = true) {
+      setActivePillarButton(view);
+      if (dismissSelection) {
+        clearSelection(false);
+      }
+      if (view === 'Overview') {
+        flyCameraTo(OVERVIEW_CAMERA.pos, OVERVIEW_CAMERA.target, 1150);
+      } else if (PILLARS[view]) {
+        const p = PILLARS[view];
+        flyCameraTo(p.cameraPos, p.center, 1150);
+      }
+    }
+
+    // =========================================================================
+    // 5. PILLAR FLOATING LABELS & MEMORY DIRECTORY DRAWER
+    // =========================================================================
+    const pillarLabelsContainer = document.getElementById('pillar-labels');
+    const pillarMarkerEls = {};
+
+    Object.values(PILLARS).forEach((pillar) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pillar-marker';
+      btn.dataset.pillar = pillar.name;
+      btn.innerHTML = `<span class="marker-name">${pillar.name}</span><span class="marker-sub">${pillar.subtitle}</span>`;
+      btn.addEventListener('click', () => jumpToView(pillar.name));
+      pillarLabelsContainer.appendChild(btn);
+      pillarMarkerEls[pillar.name] = btn;
+    });
+
+    const drawerEl = document.getElementById('memory-drawer');
+    const drawerToggle = document.getElementById('drawer-toggle');
+    const drawerClose = document.getElementById('drawer-close');
+    const drawerList = document.getElementById('drawer-list');
+    const drawerSearch = document.getElementById('drawer-search');
+
+    function setDrawerOpen(open) {
+      drawerEl.classList.toggle('open', open);
+      drawerToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    drawerToggle.addEventListener('click', () => {
+      setDrawerOpen(!drawerEl.classList.contains('open'));
+    });
+    drawerClose.addEventListener('click', () => setDrawerOpen(false));
+
+    function renderDrawer(filterText = '') {
+      const q = filterText.trim().toLowerCase();
+      drawerList.innerHTML = '';
+
+      ['Body', 'Family', 'Work'].forEach((pillarName) => {
+        const items = byPillar[pillarName].filter((a) => {
+          if (!q) return true;
+          const hay = [a.title, a.pillar, a.sculptureLabel, a.summary, ...a.tags].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+        if (items.length === 0) return;
+
+        const heading = document.createElement('div');
+        heading.className = 'drawer-group-title';
+        heading.dataset.pillar = pillarName;
+        heading.innerHTML = `<span>${pillarName}</span><span>${items.length}</span>`;
+        drawerList.appendChild(heading);
+
+        items.forEach((article) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'drawer-item' + (article._index === selectedIndex ? ' selected' : '');
+          btn.dataset.index = String(article._index);
+          btn.innerHTML = `
+            <span class="drawer-item-title">${escapeHtmlText(article.title)}</span>
+            <span class="drawer-item-meta"><span>${escapeHtmlText(article.sculptureLabel)}</span><span>${escapeHtmlText(article.publishedAt)}</span></span>
+          `;
+          btn.addEventListener('click', () => {
+            selectArticle(article._index);
+            if (window.innerWidth < 960) setDrawerOpen(false);
+          });
+          drawerList.appendChild(btn);
+        });
+      });
+    }
+
+    function escapeHtmlText(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    drawerSearch.addEventListener('input', (e) => renderDrawer(e.target.value));
+    renderDrawer();
+
+    // =========================================================================
+    // 6. TWO-STAGE MEMORY VIEWER (STAGE 1 PREVIEW + STAGE 2 NATIVE <DIALOG>)
+    // =========================================================================
+    const stage1El = document.getElementById('stage1-preview');
+    const s1Pillar = document.getElementById('s1-pillar');
+    const s1Sculpture = document.getElementById('s1-sculpture');
+    const s1Date = document.getElementById('s1-date');
+    const s1Title = document.getElementById('s1-title');
+    const s1Summary = document.getElementById('s1-summary');
+    const s1Tags = document.getElementById('s1-tags');
+
+    const readerDialog = document.getElementById('memory-reader');
+    const readerScroll = document.getElementById('reader-scroll');
+    const rPillar = document.getElementById('r-pillar');
+    const rSculpture = document.getElementById('r-sculpture');
+    const rReadingTime = document.getElementById('r-reading-time');
+    const rTitle = document.getElementById('reader-title');
+    const rSubtitle = document.getElementById('r-subtitle');
+    const rDate = document.getElementById('r-date');
+    const rCanonical = document.getElementById('r-canonical');
+    const rCover = document.getElementById('r-cover');
+    const rCoverImg = document.getElementById('r-cover-img');
+    const rCoverCaption = document.getElementById('r-cover-caption');
+    const rBody = document.getElementById('r-body');
+    const rTags = document.getElementById('r-tags');
+
+    function populateStage1(article) {
+      stage1El.dataset.pillar = article.pillar;
+      s1Pillar.dataset.pillar = article.pillar;
+      s1Pillar.textContent = article.pillar;
+      s1Sculpture.textContent = article.sculptureLabel;
+      s1Date.textContent = `${article.dateFormatted} · ${article.readingTime}`;
+      s1Title.textContent = article.title;
+      s1Summary.textContent = article.summary;
+      s1Tags.innerHTML = article.tags
+        .slice(0, 4)
+        .map((t) => `<span class="tag-chip">${escapeHtmlText(t)}</span>`)
+        .join('');
+      stage1El.classList.add('visible');
+    }
+
+    function populateStage2(article) {
+      rPillar.dataset.pillar = article.pillar;
+      rPillar.textContent = article.pillar;
+      rSculpture.textContent = article.sculptureLabel;
+      rReadingTime.textContent = article.readingTime;
+      rTitle.textContent = article.title;
+      rSubtitle.textContent = article.subtitle || '';
+      rSubtitle.hidden = !article.subtitle;
+      rDate.textContent = article.dateFormatted;
+      rCanonical.href = article.url;
+
+      if (article.coverImage) {
+        rCover.hidden = false;
+        rCoverImg.src = article.coverImage;
+        rCoverImg.alt = article.coverCaption || article.title;
+        rCoverImg.onerror = () => {
+          rCoverImg.onerror = null;
+          rCoverImg.src = `https://jeremylorino.com${article.coverImage}`;
+        };
+        rCoverCaption.textContent = article.coverCaption || '';
+        rCoverCaption.hidden = !article.coverCaption;
+      } else {
+        rCover.hidden = true;
+      }
+
+      rBody.innerHTML = article.contentHtml;
+      rTags.innerHTML = article.tags
+        .map((t) => `<span class="tag-chip">${escapeHtmlText(t)}</span>`)
+        .join('');
+      readerScroll.scrollTop = 0;
+    }
+
+    function selectArticle(index, focusCamera = true) {
+      const normalized = (index + ARTICLES.length) % ARTICLES.length;
+      selectedIndex = normalized;
+      const article = ARTICLES[normalized];
+      const node = articleNodes[normalized];
+
+      setActivePillarButton(article.pillar);
+      morphFocusToArticle(article);
+      populateStage1(article);
+      renderDrawer(drawerSearch.value);
+
+      if (focusCamera && node) {
+        // Compute a dramatic close-up vantage offset toward the outside of the pillar cluster
+        const pillarCenter = PILLARS[article.pillar].center;
+        const outward = node.basePos.clone().sub(pillarCenter).normalize();
+        const camPos = node.basePos
+          .clone()
+          .addScaledVector(outward, 7.6)
+          .add(new THREE.Vector3(0, 1.8, 3.2));
+        flyCameraTo(camPos, node.basePos, 950);
+      }
+
+      if (readerDialog.open) {
+        populateStage2(article);
+      }
+    }
+
+    function clearSelection(returnToPillar = false) {
+      selectedIndex = -1;
+      stage1El.classList.remove('visible');
+      hideFocusSculpture();
+      renderDrawer(drawerSearch.value);
+      if (returnToPillar) {
+        jumpToView(currentView, false);
+      }
+    }
+
+    function openStage2() {
+      if (selectedIndex < 0) return;
+      populateStage2(ARTICLES[selectedIndex]);
+      if (!readerDialog.open) {
+        readerDialog.showModal();
+      }
+    }
+
+    // Modern Web Guidance: Top-layer exit animation detection & fallback (for Firefox / Safari)
+    let supportsDisplayTransition;
+    function canTransitionDisplay() {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+        return false;
+      }
+      const probe = document.createElement('div');
+      probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = 'none';
+      supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+      probe.remove();
+      return supportsDisplayTransition;
+    }
+
+    function supportsTopLayerExit() {
+      return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+    }
+
+    async function closeStage2() {
+      if (!readerDialog.open) return;
+      if (!supportsTopLayerExit()) {
+        readerDialog.setAttribute('data-closing', '');
+        const animations = readerDialog.getAnimations({ subtree: true });
+        if (animations.length > 0) {
+          await Promise.race([
+            Promise.allSettled(animations.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 450)),
+          ]);
+        }
+        if (!readerDialog.hasAttribute('data-closing')) return;
+        readerDialog.removeAttribute('data-closing');
+      }
+      readerDialog.close();
+    }
+
+    readerDialog.addEventListener('cancel', (event) => {
+      if (!supportsTopLayerExit()) {
+        event.preventDefault();
+        closeStage2();
+      }
+    });
+
+    readerDialog.addEventListener('close', () => {
+      readerDialog.returnValue = '';
+    });
+
+    // Modern Web Guidance: Light-dismiss fallback for browsers without native closedby="any" (e.g. Safari)
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      readerDialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e, readerDialog);
+      });
+      readerDialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e, readerDialog)) {
+          closeStage2();
+        }
+      });
+    }
+
+    // Wire Stage 1 & Stage 2 buttons
+    document.getElementById('s1-expand').addEventListener('click', openStage2);
+    document.getElementById('s1-close').addEventListener('click', () => clearSelection(false));
+    document.getElementById('s1-prev').addEventListener('click', () => selectArticle(selectedIndex - 1));
+    document.getElementById('s1-next').addEventListener('click', () => selectArticle(selectedIndex + 1));
+
+    document.getElementById('r-close').addEventListener('click', closeStage2);
+    document.getElementById('r-back-cloud').addEventListener('click', async () => {
+      await closeStage2();
+      clearSelection(true);
+    });
+    document.getElementById('r-prev').addEventListener('click', () => selectArticle(selectedIndex - 1));
+    document.getElementById('r-next').addEventListener('click', () => selectArticle(selectedIndex + 1));
+
+    // Pillar HUD nav buttons
+    document.querySelectorAll('.pillar-btn').forEach((btn) => {
+      btn.addEventListener('click', () => jumpToView(btn.dataset.view));
+    });
+
+    // Zoom & Reset HUD buttons
+    function dollyCamera(factor) {
+      if (!controls) return;
+      cameraAnim.active = false;
+      const offset = camera.position.clone().sub(controls.target);
+      const nextLen = THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance);
+      offset.setLength(nextLen);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+    }
+
+    document.getElementById('zoom-in').addEventListener('click', () => dollyCamera(0.78));
+    document.getElementById('zoom-out').addEventListener('click', () => dollyCamera(1.28));
+    document.getElementById('reset-view').addEventListener('click', () => jumpToView('Overview', true));
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === drawerSearch) return;
+      if (readerDialog.open) {
+        if (e.key === 'ArrowLeft') selectArticle(selectedIndex - 1);
+        if (e.key === 'ArrowRight') selectArticle(selectedIndex + 1);
+        return;
+      }
+      if (e.key === '1') jumpToView('Overview');
+      if (e.key === '2') jumpToView('Body');
+      if (e.key === '3') jumpToView('Family');
+      if (e.key === '4') jumpToView('Work');
+      if (e.key === 'Escape' && selectedIndex >= 0) clearSelection(false);
+      if (e.key === 'Enter' && selectedIndex >= 0) openStage2();
+      if (e.key === 'ArrowLeft' && selectedIndex >= 0) selectArticle(selectedIndex - 1);
+      if (e.key === 'ArrowRight' && selectedIndex >= 0) selectArticle(selectedIndex + 1);
+    });
+
+    // =========================================================================
+    // 7. RAYCASTING, HOVER TOOLTIP & TOUCH/PINCH-SAFE TAP SELECTION
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const tooltipEl = document.getElementById('node-tooltip');
+    const ttPillar = document.getElementById('tt-pillar');
+    const ttDate = document.getElementById('tt-date');
+    const ttTitle = document.getElementById('tt-title');
+    const ttSculpture = document.getElementById('tt-sculpture');
+
+    function hitTest(clientX, clientY) {
+      if (!renderer) return -1;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0) {
+        return hits[0].object.userData.articleIndex;
+      }
+      return -1;
+    }
+
+    const activePointers = new Map();
+    let tapStart = null;
+    let multiTouchUsed = false;
+
+    if (renderer) {
+      const domEl = renderer.domElement;
+
+      domEl.addEventListener('pointerdown', (e) => {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size > 1) {
+          multiTouchUsed = true;
+          tapStart = null;
+        } else {
+          multiTouchUsed = false;
+          tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, time: performance.now() };
+        }
+      });
+
+      domEl.addEventListener('pointermove', (e) => {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+        if (e.pointerType === 'mouse' && activePointers.size === 0) {
+          const hit = hitTest(e.clientX, e.clientY);
+          hoveredIndex = hit;
+          domEl.classList.toggle('hovering-node', hit >= 0);
+
+          if (hit >= 0) {
+            const art = ARTICLES[hit];
+            ttPillar.textContent = art.pillar;
+            ttPillar.style.color = PILLARS[art.pillar].hex;
+            ttDate.textContent = art.dateFormatted;
+            ttTitle.textContent = art.title;
+            ttSculpture.textContent = `Sculpture: ${art.sculptureLabel}`;
+            tooltipEl.style.left = `${e.clientX}px`;
+            tooltipEl.style.top = `${e.clientY}px`;
+            tooltipEl.classList.add('visible');
+
+            // Subtle preview morph on hover when no article is locked selected
+            if (selectedIndex < 0) {
+              morphFocusToArticle(art);
+            }
+          } else {
+            tooltipEl.classList.remove('visible');
+            if (selectedIndex < 0) {
+              hideFocusSculpture();
+            }
+          }
+        }
+      });
+
+      const handlePointerEnd = (e) => {
+        activePointers.delete(e.pointerId);
+        if (
+          !multiTouchUsed &&
+          tapStart &&
+          tapStart.id === e.pointerId &&
+          performance.now() - tapStart.time < 420
+        ) {
+          const dist = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+          if (dist < 9) {
+            const hit = hitTest(e.clientX, e.clientY);
+            if (hit >= 0) {
+              tooltipEl.classList.remove('visible');
+              selectArticle(hit);
+            }
+          }
+        }
+        if (activePointers.size === 0) {
+          tapStart = null;
+          multiTouchUsed = false;
+        }
+      };
+
+      domEl.addEventListener('pointerup', handlePointerEnd);
+      domEl.addEventListener('pointercancel', handlePointerEnd);
+    }
+
+    // =========================================================================
+    // 8. ANIMATION LOOP & RESPONSIVE RESIZE
+    // =========================================================================
+    const tmpProj = new THREE.Vector3();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function updatePillarMarkers() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      Object.values(PILLARS).forEach((pillar) => {
+        const el = pillarMarkerEls[pillar.name];
+        tmpProj.copy(pillar.center);
+        tmpProj.y += 4.35;
+        tmpProj.project(camera);
+        const visible = tmpProj.z < 1 && tmpProj.z > -1;
+        const x = (tmpProj.x * 0.5 + 0.5) * w;
+        const y = (-tmpProj.y * 0.5 + 0.5) * h;
+        const dimForSelection = selectedIndex >= 0;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.opacity = visible ? (dimForSelection ? '0.28' : '0.96') : '0';
+        el.style.pointerEvents = visible && !dimForSelection ? 'auto' : 'none';
+      });
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!renderer || !controls) return;
+
+      const t = now * 0.001;
+      const motionScale = reducedMotion ? 0.15 : 1.0;
+
+      // Smooth cubic camera transition
+      if (cameraAnim.active) {
+        const elapsed = now - cameraAnim.startTime;
+        const p = Math.min(1, elapsed / cameraAnim.duration);
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        camera.position.lerpVectors(cameraAnim.fromPos, cameraAnim.toPos, ease);
+        controls.target.lerpVectors(cameraAnim.fromTarget, cameraAnim.toTarget, ease);
+        if (p >= 1) cameraAnim.active = false;
+      }
+
+      controls.update();
+
+      // Gentle starfield drift
+      starField.rotation.y = t * 0.012 * motionScale;
+
+      // Pillar sculpture & cloud ambient motion
+      Object.entries(pillarGroups).forEach(([name, pg], idx) => {
+        const dir = idx % 2 === 0 ? 1 : -1;
+        pg.sculpMesh.rotation.y = t * 0.14 * dir * motionScale;
+        pg.cloudMesh.rotation.y = -t * 0.05 * dir * motionScale;
+        pg.group.position.y = pg.baseY + Math.sin(t * 0.65 + idx * 2.1) * 0.35 * motionScale;
+      });
+
+      // Animate all 17 interactive article nodes
+      articleNodes.forEach((node) => {
+        if (!node) return;
+        const isSelected = node.article._index === selectedIndex;
+        const isHovered = node.article._index === hoveredIndex;
+
+        node.nodeGroup.position.y =
+          node.basePos.y + Math.sin(t * 1.1 + node.phase) * 0.22 * motionScale;
+        node.core.rotation.y = t * (isSelected ? 1.5 : 0.65) * motionScale;
+        node.core.rotation.x = t * 0.4 * motionScale;
+
+        const targetScale = isSelected ? 1.55 : isHovered ? 1.32 : 1.0;
+        node.core.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12);
+
+        node.halo.lookAt(camera.position);
+        const haloPulse = isSelected ? 1.65 + Math.sin(t * 4) * 0.15 : isHovered ? 1.35 : 1.0;
+        node.halo.scale.setScalar(haloPulse);
+        node.halo.material.opacity = isSelected ? 0.95 : isHovered ? 0.8 : 0.38;
+        node.tether.material.opacity = isSelected ? 0.62 : isHovered ? 0.42 : 0.16;
+      });
+
+      // Smoothly morph Focus 3D Particle Sculpture toward target node & geometry
+      focusSculpture.position.lerp(focusTargetCenter, 0.08);
+      focusSculpture.rotation.y = t * 0.32 * motionScale;
+      focusMat.opacity += (focusVisibleOpacity - focusMat.opacity) * 0.09;
+
+      if (focusMat.opacity > 0.01) {
+        const posAttr = focusGeo.attributes.position;
+        const colAttr = focusGeo.attributes.color;
+        const pArr = posAttr.array;
+        const cArr = colAttr.array;
+        const lerpRate = reducedMotion ? 0.25 : 0.085;
+        for (let i = 0; i < FOCUS_COUNT * 3; i++) {
+          pArr[i] += (focusTargetPos[i] - pArr[i]) * lerpRate;
+          cArr[i] += (focusTargetCol[i] - cArr[i]) * lerpRate;
+        }
+        posAttr.needsUpdate = true;
+        colAttr.needsUpdate = true;
+      }
+
+      updatePillarMarkers();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      if (!renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Expose debug/testing hook on window for automated verification
+    window.__EXPERIENCE_ZONE__ = {
+      articleCount: ARTICLES.length,
+      pillars: {
+        Body: byPillar.Body.length,
+        Family: byPillar.Family.length,
+        Work: byPillar.Work.length,
+      },
+      jumpToView,
+      selectArticle,
+      openStage2,
+      closeStage2,
+    };
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
