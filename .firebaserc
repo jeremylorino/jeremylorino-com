@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "jeremylorino-com"
+  },
+  "targets": {
+    "jeremylorino-com": {
+      "hosting": {
+        "main": [
+          "jeremylorino-com"
+        ],
+        "experience": [
+          "experience-jeremylorino-com"
+        ]
+      }
+    }
   }
 }
